@@ -42,7 +42,7 @@ fun HomeScreenS() {
             }
 
             Image(
-                painter = painterResource(id = R.drawable.ic_launcher_background),
+                painter = painterResource(id = R.drawable.icon_password),
                 contentDescription = "logo app",
                 modifier = Modifier
                     .fillMaxWidth()
