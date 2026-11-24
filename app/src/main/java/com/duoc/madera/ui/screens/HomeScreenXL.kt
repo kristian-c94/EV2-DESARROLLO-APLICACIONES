@@ -57,6 +57,6 @@ fun HomeScreenXL() {
 
 @Preview(showBackground = true)
 @Composable
-fun HomeScreenPreview6() {
+fun HomeScreenPreview5() {
     HomeScreenXL()
 }

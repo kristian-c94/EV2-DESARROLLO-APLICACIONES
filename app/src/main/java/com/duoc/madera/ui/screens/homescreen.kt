@@ -11,6 +11,7 @@ fun HomeScreen2 (){
         WindowWidthSizeClass.Compact -> HomeScreenXS()
         WindowWidthSizeClass.Compact -> HomeScreenS()
         WindowWidthSizeClass.Medium ->HomeScreenMedium()
+        WindowWidthSizeClass.Medium ->HomeScreenSmallMedium()
         WindowWidthSizeClass.Expanded-> HomeScreenL()
         WindowWidthSizeClass.Expanded ->HomeScreenXL()
     }
