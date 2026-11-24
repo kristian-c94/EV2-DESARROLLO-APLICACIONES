@@ -8,8 +8,10 @@ import com.duoc.madera.ui.screens.utils.obtWindowSizeClass
 fun HomeScreen2 (){
     val windowSizeClass= obtWindowSizeClass()
     when (windowSizeClass.widthSizeClass){
+        WindowWidthSizeClass.Compact -> HomeScreenXS()
         WindowWidthSizeClass.Compact -> HomeScreenS()
         WindowWidthSizeClass.Medium ->HomeScreenMedium()
         WindowWidthSizeClass.Expanded-> HomeScreenL()
+        WindowWidthSizeClass.Expanded ->HomeScreenXL()
     }
 }
