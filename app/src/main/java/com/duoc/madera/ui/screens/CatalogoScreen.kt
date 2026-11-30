@@ -1,12 +1,5 @@
 package com.duoc.madera.ui.screens
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -49,23 +42,6 @@ fun CatalogoScreen(
 ) {
     val maderas by viewModel.maderas.collectAsState()
     val formulario by viewModel.formulario.collectAsState()
-
-    // Android 17 (API 37) pide permiso para conectarse a la red local, donde corre el microservicio.
-    // Si el usuario lo concede, se vuelven a cargar las maderas.
-    val context = LocalContext.current
-    val solicitarPermisoRedLocal = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { concedido ->
-        if (concedido) viewModel.cargarMaderas()
-    }
-    LaunchedEffect(Unit) {
-        val permiso = Manifest.permission.ACCESS_LOCAL_NETWORK
-        if (Build.VERSION.SDK_INT >= 37 &&
-            ContextCompat.checkSelfPermission(context, permiso) != PackageManager.PERMISSION_GRANTED
-        ) {
-            solicitarPermisoRedLocal.launch(permiso)
-        }
-    }
     val usuario by sesionViewModel.usuarioSesion.collectAsState()
     val foto by sesionViewModel.fotoSesion.collectAsState()
 
@@ -133,8 +109,14 @@ fun CatalogoScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             // Acceso a la pantalla que consume la API externa (Guía 14)
-            OutlinedButton(onClick = { mainViewModel.navigateTo(Screen.Posts) }) {
-                Text("Ver posts (API externa)")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { mainViewModel.navigateTo(Screen.Posts) }) {
+                    Text("Posts (API externa)")
+                }
+                // Acceso a la pantalla del microservicio proveedores-api
+                OutlinedButton(onClick = { mainViewModel.navigateTo(Screen.Proveedores) }) {
+                    Text("Proveedores")
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))

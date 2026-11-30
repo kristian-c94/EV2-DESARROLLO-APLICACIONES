@@ -1,5 +1,10 @@
 package com.duoc.madera.navigation
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,8 +15,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -19,6 +29,7 @@ import androidx.navigation.compose.rememberNavController
 import com.duoc.madera.ui.screens.CatalogoScreen
 import com.duoc.madera.ui.screens.LoginScreen
 import com.duoc.madera.ui.screens.PostScreen
+import com.duoc.madera.ui.screens.ProveedoresScreen
 import com.duoc.madera.ui.screens.RegistroScreen
 import com.duoc.madera.viewmodels.MainViewModel
 import com.duoc.madera.viewmodels.SesionViewModel
@@ -33,6 +44,23 @@ fun AppNavigation(modifier: Modifier = Modifier) {
     val sesionViewModel: SesionViewModel = viewModel()
 
     val destinoInicial by sesionViewModel.destinoInicial.collectAsState()
+
+    // Android 17 (API 37) pide permiso para conectarse a la red local, donde corren los
+    // microservicios. Se pide al abrir la app, antes del login, que ya usa usuarios-api.
+    val context = LocalContext.current
+    val permiso = Manifest.permission.ACCESS_LOCAL_NETWORK
+    var permisoResuelto by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < 37 ||
+                ContextCompat.checkSelfPermission(context, permiso) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val solicitarPermisoRedLocal = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { permisoResuelto = true }
+    LaunchedEffect(Unit) {
+        if (!permisoResuelto) solicitarPermisoRedLocal.launch(permiso)
+    }
 
     // Escuchar eventos de navegación emitidos por el MainViewModel (Guía 10)
     LaunchedEffect(Unit) {
@@ -56,8 +84,8 @@ fun AppNavigation(modifier: Modifier = Modifier) {
     }
 
     val inicio = destinoInicial
-    if (inicio == null) {
-        // Carga inicial de datos desde DataStore (Guía 12)
+    if (inicio == null || !permisoResuelto) {
+        // Carga inicial de datos desde DataStore (Guía 12) y espera del permiso de red local
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
@@ -85,6 +113,9 @@ fun AppNavigation(modifier: Modifier = Modifier) {
         }
         composable(route = Screen.Posts.route) {
             PostScreen(onBack = mainViewModel::navigateBack)
+        }
+        composable(route = Screen.Proveedores.route) {
+            ProveedoresScreen(onBack = mainViewModel::navigateBack)
         }
     }
 }
