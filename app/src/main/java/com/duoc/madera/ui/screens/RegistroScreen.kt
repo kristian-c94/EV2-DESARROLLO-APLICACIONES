@@ -1,19 +1,12 @@
-package com.duoc.madera.views
+package com.duoc.madera.ui.screens
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -23,7 +16,6 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,59 +24,43 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.duoc.madera.models.Registro
 import com.duoc.madera.ui.components.AnimatedWoodButton
 import com.duoc.madera.ui.components.AnimatedWoodTextButton
+import com.duoc.madera.ui.components.MensajeBanner
+import com.duoc.madera.viewmodels.MainViewModel
 import com.duoc.madera.viewmodels.RegistroViewModel
+import com.duoc.madera.viewmodels.SesionViewModel
 
 @Composable
-fun RegistroView(
-    onRegistroSuccess: (Registro) -> Unit,
-    onNavigateToLogin: () -> Unit,
+fun RegistroScreen(
+    mainViewModel: MainViewModel,
+    sesionViewModel: SesionViewModel,
     viewModel: RegistroViewModel = viewModel()
 ) {
-    val context = LocalContext.current
+    val estado by viewModel.estado.collectAsState()
     val focusManager = LocalFocusManager.current
 
+    // Recurso nativo (Guía 13): abre la cámara del sistema mediante un Intent
+    // y recibe la foto como Bitmap. No necesita el permiso CAMERA.
     val lanzarCamara = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicturePreview()
     ) { imagen: Bitmap? ->
         viewModel.onFotoCapturada(imagen)
     }
 
-    val solicitarPermisoCamara = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { isGranted: Boolean ->
-        if (isGranted) {
-            lanzarCamara.launch(null)
-        } else {
-            Toast.makeText(
-                context,
-                "Se requiere permiso de cámara para tomar la foto de perfil",
-                Toast.LENGTH_LONG
-            ).show()
-        }
-    }
-
-    fun abrirCamaraConPermiso() {
-        val permissionState = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.CAMERA
-        )
-        if (permissionState == PackageManager.PERMISSION_GRANTED) {
-            lanzarCamara.launch(null)
-        } else {
-            solicitarPermisoCamara.launch(Manifest.permission.CAMERA)
-        }
+    // Al registrarse se vuelve al login, que muestra el mensaje de éxito
+    val onRegistroSuccess: (Registro) -> Unit = {
+        sesionViewModel.mostrarMensajeExito("¡Usuario registrado con éxito! Ya puedes iniciar sesión.")
+        mainViewModel.navigateBack()
     }
 
     Column(
@@ -103,8 +79,8 @@ fun RegistroView(
         )
 
         Spacer(modifier = Modifier.height(20.dp))
-        val foto = viewModel.foto
 
+        val foto = estado.foto
         if (foto == null) {
             Icon(
                 imageVector = Icons.Default.AccountCircle,
@@ -135,13 +111,13 @@ fun RegistroView(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                onClick = { abrirCamaraConPermiso() },
+                onClick = { lanzarCamara.launch(null) },
                 enabled = foto == null
             ) {
                 Text("Tomar foto")
             }
             if (foto != null) {
-                OutlinedButton(onClick = { viewModel.eliminarFoto() }) {
+                OutlinedButton(onClick = viewModel::eliminarFoto) {
                     Text("Eliminar foto")
                 }
             }
@@ -149,47 +125,16 @@ fun RegistroView(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        AnimatedVisibility(
-            visible = viewModel.generalError != null,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically()
-        ) {
-            viewModel.generalError?.let { msg ->
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = "Error",
-                            tint = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = msg,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-            }
-        }
+        MensajeBanner(mensaje = estado.errorGeneral, esError = true)
 
         OutlinedTextField(
-            value = viewModel.nombre,
-            onValueChange = { viewModel.onNombreChanged(it) },
+            value = estado.nombre,
+            onValueChange = viewModel::onNombreChanged,
             label = { Text("Nombre") },
             leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
-            isError = viewModel.nombreError != null,
+            isError = estado.errores.nombre != null,
             supportingText = {
-                viewModel.nombreError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                estado.errores.nombre?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
@@ -200,13 +145,13 @@ fun RegistroView(
         Spacer(modifier = Modifier.height(4.dp))
 
         OutlinedTextField(
-            value = viewModel.apellido,
-            onValueChange = { viewModel.onApellidoChanged(it) },
+            value = estado.apellido,
+            onValueChange = viewModel::onApellidoChanged,
             label = { Text("Apellido") },
             leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
-            isError = viewModel.apellidoError != null,
+            isError = estado.errores.apellido != null,
             supportingText = {
-                viewModel.apellidoError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                estado.errores.apellido?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
@@ -217,13 +162,13 @@ fun RegistroView(
         Spacer(modifier = Modifier.height(4.dp))
 
         OutlinedTextField(
-            value = viewModel.correo,
-            onValueChange = { viewModel.onCorreoChanged(it) },
+            value = estado.correo,
+            onValueChange = viewModel::onCorreoChanged,
             label = { Text("Correo Electrónico") },
             leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
-            isError = viewModel.correoError != null,
+            isError = estado.errores.correo != null,
             supportingText = {
-                viewModel.correoError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                estado.errores.correo?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             },
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
@@ -237,13 +182,13 @@ fun RegistroView(
         Spacer(modifier = Modifier.height(4.dp))
 
         OutlinedTextField(
-            value = viewModel.user,
-            onValueChange = { viewModel.onUserChanged(it) },
+            value = estado.user,
+            onValueChange = viewModel::onUserChanged,
             label = { Text("Nombre de Usuario") },
             leadingIcon = { Icon(Icons.Default.AccountCircle, contentDescription = null) },
-            isError = viewModel.userError != null,
+            isError = estado.errores.user != null,
             supportingText = {
-                viewModel.userError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                estado.errores.user?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
@@ -254,26 +199,50 @@ fun RegistroView(
         Spacer(modifier = Modifier.height(4.dp))
 
         OutlinedTextField(
-            value = viewModel.contrasenia,
-            onValueChange = { viewModel.onContraseniaChanged(it) },
+            value = estado.contrasenia,
+            onValueChange = viewModel::onContraseniaChanged,
             label = { Text("Contraseña") },
             leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
             visualTransformation = PasswordVisualTransformation(),
-            isError = viewModel.contraseniaError != null,
+            isError = estado.errores.contrasenia != null,
             supportingText = {
-                viewModel.contraseniaError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                estado.errores.contrasenia?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             },
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Done
             ),
-            keyboardActions = KeyboardActions(onDone = {
-                focusManager.clearFocus()
-                viewModel.registrar(onRegistroSuccess)
-            }),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
+
+        // Checkbox: aceptar términos (Guía 11). Toda la fila es tocable, no solo la casilla
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = estado.aceptaTerminos,
+                    role = Role.Checkbox,
+                    onValueChange = viewModel::onAceptaTerminosChanged
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = estado.aceptaTerminos,
+                onCheckedChange = null
+            )
+            Spacer(Modifier.width(8.dp))
+            Text("Acepto los términos y condiciones")
+        }
+        estado.errores.terminos?.let {
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
 
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -291,7 +260,7 @@ fun RegistroView(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        AnimatedWoodTextButton(onClick = onNavigateToLogin) {
+        AnimatedWoodTextButton(onClick = mainViewModel::navigateBack) {
             Text("Volver al Login")
         }
     }

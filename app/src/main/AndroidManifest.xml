@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Necesario para consumir APIs con Retrofit (Guía 14) -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- La cámara se abre mediante Intent (Guía 13): no se declara el permiso CAMERA,
+         porque si se declara Android obliga a pedirlo en tiempo de ejecución -->
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
-
 
     <application
         android:allowBackup="true"
