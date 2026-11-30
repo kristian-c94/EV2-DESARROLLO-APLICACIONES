@@ -13,3 +13,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Clave de firma del APK: nunca se sube al repositorio
+*.jks
+*.keystore
+keystore.properties
