@@ -72,7 +72,20 @@ dependencies {
     //corrutinas para el trabajo asincronico
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0")
 
-    testImplementation(libs.junit)
+    // Kotest (Guía 15)
+    testImplementation("io.kotest:kotest-runner-junit5:5.8.0")
+    testImplementation("io.kotest:kotest-assertions-core:5.8.0")
+
+    // JUnit 5
+    testImplementation("org.junit.jupiter:junit-jupiter:5.10.0")
+
+    // MockK: crea objetos falsos (mocks) de las dependencias
+    testImplementation("io.mockk:mockk:1.13.10")
+
+    // runTest y dispatchers de prueba para corrutinas
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.0")
+
+    // Compose UI Test (pruebas de pantalla en src/androidTest)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -80,4 +93,9 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
+}
+
+// Obligatorio para usar JUnit 5 / Kotest (Guía 15)
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
 }
