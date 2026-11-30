@@ -97,7 +97,14 @@ fun CatalogoScreen(
                 color = MaterialTheme.colorScheme.primary
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Acceso a la pantalla que consume la API externa (Guía 14)
+            OutlinedButton(onClick = { mainViewModel.navigateTo(Screen.Posts) }) {
+                Text("Ver posts (API externa)")
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             LazyColumn {
                 items(maderas, key = { it.nombre }) { madera ->
