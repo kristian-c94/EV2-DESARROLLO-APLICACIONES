@@ -18,6 +18,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.duoc.madera.ui.screens.CatalogoScreen
 import com.duoc.madera.ui.screens.LoginScreen
+import com.duoc.madera.ui.screens.PostScreen
 import com.duoc.madera.ui.screens.RegistroScreen
 import com.duoc.madera.viewmodels.MainViewModel
 import com.duoc.madera.viewmodels.SesionViewModel
@@ -81,6 +82,9 @@ fun AppNavigation(modifier: Modifier = Modifier) {
         }
         composable(route = Screen.Catalogo.route) {
             CatalogoScreen(mainViewModel = mainViewModel, sesionViewModel = sesionViewModel)
+        }
+        composable(route = Screen.Posts.route) {
+            PostScreen(onBack = mainViewModel::navigateBack)
         }
     }
 }

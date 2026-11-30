@@ -1,7 +1,11 @@
 package com.duoc.madera.ui.screens
 
+import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -24,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -55,6 +60,15 @@ fun RegistroScreen(
         contract = ActivityResultContracts.TakePicturePreview()
     ) { imagen: Bitmap? ->
         viewModel.onFotoCapturada(imagen)
+    }
+
+    // Segundo recurso nativo: la galería de fotos mediante el selector del sistema.
+    // Tampoco necesita permisos; devuelve la Uri de la imagen elegida (o null si se cancela).
+    val context = LocalContext.current
+    val elegirDeGaleria = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri != null) viewModel.onFotoCapturada(cargarImagenReducida(context, uri))
     }
 
     // Al registrarse se vuelve al login, que muestra el mensaje de éxito
@@ -116,7 +130,15 @@ fun RegistroScreen(
             ) {
                 Text("Tomar foto")
             }
-            if (foto != null) {
+            if (foto == null) {
+                OutlinedButton(onClick = {
+                    elegirDeGaleria.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                }) {
+                    Text("Galería")
+                }
+            } else {
                 OutlinedButton(onClick = viewModel::eliminarFoto) {
                     Text("Eliminar foto")
                 }
@@ -264,4 +286,20 @@ fun RegistroScreen(
             Text("Volver al Login")
         }
     }
+}
+
+// Lee la imagen elegida en la galería reduciéndola a la mitad (1/2, 1/4, ...) mientras
+// ambos lados sigan midiendo al menos 512 px, para no cargar en memoria una foto
+// de varios megapíxeles (ej.: 3000×2000 se carga como 1500×1000)
+private fun cargarImagenReducida(context: Context, uri: Uri): Bitmap? {
+    val opciones = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opciones) }
+
+    var escala = 1
+    while (opciones.outWidth / (escala * 2) >= 512 && opciones.outHeight / (escala * 2) >= 512) {
+        escala *= 2
+    }
+
+    val opcionesFinales = BitmapFactory.Options().apply { inSampleSize = escala }
+    return context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opcionesFinales) }
 }
