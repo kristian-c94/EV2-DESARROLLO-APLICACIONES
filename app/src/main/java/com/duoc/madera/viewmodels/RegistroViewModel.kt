@@ -2,176 +2,143 @@ package com.duoc.madera.viewmodels
 
 import android.graphics.Bitmap
 import android.util.Patterns
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.duoc.madera.models.Registro
+import com.duoc.madera.models.RegistroErrores
+import com.duoc.madera.models.RegistroUiState
 import com.duoc.madera.repository.UserRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class RegistroViewModel : ViewModel() {
-    var nombre by mutableStateOf("")
-        private set
 
-    var apellido by mutableStateOf("")
-        private set
+    // Estado interno mutable
+    private val _estado = MutableStateFlow(RegistroUiState())
 
-    var correo by mutableStateOf("")
-        private set
+    // Estado expuesto a la UI (solo lectura)
+    val estado: StateFlow<RegistroUiState> = _estado.asStateFlow()
 
-    var user by mutableStateOf("")
-        private set
-
-    var contrasenia by mutableStateOf("")
-        private set
-
-    var nombreError by mutableStateOf<String?>(null)
-        private set
-
-    var apellidoError by mutableStateOf<String?>(null)
-        private set
-
-    var correoError by mutableStateOf<String?>(null)
-        private set
-
-    var userError by mutableStateOf<String?>(null)
-        private set
-
-    var contraseniaError by mutableStateOf<String?>(null)
-        private set
-
-    var generalError by mutableStateOf<String?>(null)
-        private set
-
-    var foto by mutableStateOf<Bitmap?>(null)
-        private set
-
-    fun onNombreChanged(value: String) {
-        nombre = value
-        if (nombreError != null) nombreError = null
-        if (generalError != null) generalError = null
+    // Cada función actualiza su campo y limpia el error correspondiente
+    fun onNombreChanged(valor: String) {
+        _estado.update { it.copy(nombre = valor, errores = it.errores.copy(nombre = null), errorGeneral = null) }
     }
 
-    fun onApellidoChanged(value: String) {
-        apellido = value
-        if (apellidoError != null) apellidoError = null
-        if (generalError != null) generalError = null
+    fun onApellidoChanged(valor: String) {
+        _estado.update { it.copy(apellido = valor, errores = it.errores.copy(apellido = null), errorGeneral = null) }
     }
 
-    fun onCorreoChanged(value: String) {
-        correo = value
-        if (correoError != null) correoError = null
-        if (generalError != null) generalError = null
+    fun onCorreoChanged(valor: String) {
+        _estado.update { it.copy(correo = valor, errores = it.errores.copy(correo = null), errorGeneral = null) }
     }
 
-    fun onUserChanged(value: String) {
-        user = value
-        if (userError != null) userError = null
-        if (generalError != null) generalError = null
+    fun onUserChanged(valor: String) {
+        _estado.update { it.copy(user = valor, errores = it.errores.copy(user = null), errorGeneral = null) }
     }
 
-    fun onContraseniaChanged(value: String) {
-        contrasenia = value
-        if (contraseniaError != null) contraseniaError = null
-        if (generalError != null) generalError = null
+    fun onContraseniaChanged(valor: String) {
+        _estado.update {
+            it.copy(contrasenia = valor, errores = it.errores.copy(contrasenia = null), errorGeneral = null)
+        }
+    }
+
+    fun onAceptaTerminosChanged(valor: Boolean) {
+        _estado.update { it.copy(aceptaTerminos = valor, errores = it.errores.copy(terminos = null)) }
     }
 
     fun onFotoCapturada(imagen: Bitmap?) {
-        if (imagen != null) foto = imagen
+        // Si el usuario cancela la cámara llega null: se conserva la foto anterior (Guía 13)
+        if (imagen != null) _estado.update { it.copy(foto = imagen) }
     }
 
     fun eliminarFoto() {
-        foto = null
+        _estado.update { it.copy(foto = null) }
+    }
+
+    // Validación global del formulario: retorna true si no hay errores
+    private fun validarFormulario(): Boolean {
+        val estadoActual = _estado.value
+        val nombre = estadoActual.nombre.trim()
+        val apellido = estadoActual.apellido.trim()
+        val correo = estadoActual.correo.trim()
+        val user = estadoActual.user.trim()
+        val contrasenia = estadoActual.contrasenia.trim()
+
+        val errores = RegistroErrores(
+            nombre = when {
+                nombre.isEmpty() -> "El nombre es obligatorio"
+                nombre.length < 2 -> "El nombre debe tener al menos 2 caracteres"
+                else -> null
+            },
+            apellido = when {
+                apellido.isEmpty() -> "El apellido es obligatorio"
+                apellido.length < 2 -> "El apellido debe tener al menos 2 caracteres"
+                else -> null
+            },
+            correo = when {
+                correo.isEmpty() -> "El correo electrónico es obligatorio"
+                !Patterns.EMAIL_ADDRESS.matcher(correo).matches() ->
+                    "Formato de correo inválido (ej. usuario@dominio.com)"
+                else -> null
+            },
+            user = when {
+                user.isEmpty() -> "El nombre de usuario es obligatorio"
+                user.contains(" ") -> "El usuario no debe contener espacios"
+                user.length < 3 -> "El usuario debe tener al menos 3 caracteres"
+                UserRepository.existeUsuario(user) -> "El usuario ya está registrado"
+                else -> null
+            },
+            contrasenia = when {
+                contrasenia.isEmpty() -> "La contraseña es obligatoria"
+                contrasenia.length < 6 -> "La contraseña debe tener al menos 6 caracteres"
+                else -> null
+            },
+            terminos = if (!estadoActual.aceptaTerminos) "Debes aceptar los términos y condiciones" else null
+        )
+
+        val hayErrores = listOfNotNull(
+            errores.nombre,
+            errores.apellido,
+            errores.correo,
+            errores.user,
+            errores.contrasenia,
+            errores.terminos
+        ).isNotEmpty()
+
+        _estado.update {
+            it.copy(
+                errores = errores,
+                errorGeneral = if (hayErrores) "Por favor corrige los campos con errores" else null
+            )
+        }
+        return !hayErrores
     }
 
     fun registrar(onSuccess: (Registro) -> Unit) {
-        var isValid = true
+        if (!validarFormulario()) return
 
-        val trimmedNombre = nombre.trim()
-        val trimmedApellido = apellido.trim()
-        val trimmedCorreo = correo.trim()
-        val trimmedUser = user.trim()
-        val trimmedPass = contrasenia.trim()
-
-        if (trimmedNombre.isEmpty()) {
-            nombreError = "El nombre es obligatorio"
-            isValid = false
-        } else if (trimmedNombre.length < 2) {
-            nombreError = "El nombre debe tener al menos 2 caracteres"
-            isValid = false
-        } else {
-            nombreError = null
-        }
-
-        if (trimmedApellido.isEmpty()) {
-            apellidoError = "El apellido es obligatorio"
-            isValid = false
-        } else if (trimmedApellido.length < 2) {
-            apellidoError = "El apellido debe tener al menos 2 caracteres"
-            isValid = false
-        } else {
-            apellidoError = null
-        }
-
-        if (trimmedCorreo.isEmpty()) {
-            correoError = "El correo electrónico es obligatorio"
-            isValid = false
-        } else if (!Patterns.EMAIL_ADDRESS.matcher(trimmedCorreo).matches()) {
-            correoError = "Formato de correo inválido (ej. usuario@dominio.com)"
-            isValid = false
-        } else {
-            correoError = null
-        }
-
-        if (trimmedUser.isEmpty()) {
-            userError = "El nombre de usuario es obligatorio"
-            isValid = false
-        } else if (trimmedUser.contains(" ")) {
-            userError = "El usuario no debe contener espacios"
-            isValid = false
-        } else if (trimmedUser.length < 3) {
-            userError = "El usuario debe tener al menos 3 caracteres"
-            isValid = false
-        } else if (UserRepository.existeUsuario(trimmedUser)) {
-            userError = "El usuario ya está registrado"
-            isValid = false
-        } else {
-            userError = null
-        }
-
-        if (trimmedPass.isEmpty()) {
-            contraseniaError = "La contraseña es obligatoria"
-            isValid = false
-        } else if (trimmedPass.length < 6) {
-            contraseniaError = "La contraseña debe tener al menos 6 caracteres"
-            isValid = false
-        } else {
-            contraseniaError = null
-        }
-
-        if (!isValid) {
-            generalError = "Por favor corrige los campos con errores"
-            return
-        }
-
+        val estadoActual = _estado.value
         val nuevoRegistro = Registro(
-            nombre = trimmedNombre,
-            apellido = trimmedApellido,
-            correo = trimmedCorreo,
-            contrasenia = trimmedPass,
-            user = trimmedUser,
-            foto = foto
+            nombre = estadoActual.nombre.trim(),
+            apellido = estadoActual.apellido.trim(),
+            correo = estadoActual.correo.trim(),
+            contrasenia = estadoActual.contrasenia.trim(),
+            user = estadoActual.user.trim()
         )
 
         viewModelScope.launch {
-            val agregado = UserRepository.agregarUsuario(nuevoRegistro)
+            val agregado = UserRepository.agregarUsuario(nuevoRegistro, estadoActual.foto)
             if (!agregado) {
-                userError = "El usuario ya existe"
-                generalError = "No se pudo completar el registro"
+                _estado.update {
+                    it.copy(
+                        errores = it.errores.copy(user = "El usuario ya existe"),
+                        errorGeneral = "No se pudo completar el registro"
+                    )
+                }
             } else {
-                generalError = null
                 onSuccess(nuevoRegistro)
             }
         }

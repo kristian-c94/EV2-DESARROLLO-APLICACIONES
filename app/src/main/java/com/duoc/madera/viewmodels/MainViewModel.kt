@@ -1,25 +1,48 @@
 package com.duoc.madera.viewmodels
 
 import androidx.lifecycle.ViewModel
-import com.duoc.madera.models.MaderaItem
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import androidx.lifecycle.viewModelScope
+import com.duoc.madera.navigation.NavigationEvent
+import com.duoc.madera.navigation.Screen
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.launch
 
+// ViewModel de navegación (Guía 10): las pantallas piden navegar emitiendo eventos,
+// y AppNavigation los escucha para ejecutarlos con el NavController
 class MainViewModel : ViewModel() {
-    private val _maderas = MutableStateFlow<List<MaderaItem>>(emptyList())
-    val maderas: StateFlow<List<MaderaItem>> = _maderas.asStateFlow()
 
-    init {
-        cargarMaderas()
+    private val _navigationEvents = MutableSharedFlow<NavigationEvent>()
+    val navigationEvents: SharedFlow<NavigationEvent> = _navigationEvents.asSharedFlow()
+
+    fun navigateTo(
+        screen: Screen,
+        popUpTo: Screen? = null,
+        inclusive: Boolean = false,
+        singleTop: Boolean = false
+    ) {
+        viewModelScope.launch {
+            _navigationEvents.emit(
+                NavigationEvent.NavigateTo(
+                    route = screen,
+                    popupToRoute = popUpTo,
+                    inclusive = inclusive,
+                    singleTop = singleTop
+                )
+            )
+        }
     }
 
-    private fun cargarMaderas() {
-        _maderas.value = listOf(
-            MaderaItem("Nogal Americano", "Madera Dura", "Excelente durabilidad y acabado elegante"),
-            MaderaItem("Pino Silvestre", "Madera Blanda", "Fácil trabajo, ideal para carpintería general"),
-            MaderaItem("Roble Blanco", "Madera Dura", "Resistente a la humedad y de gran densidad"),
-            MaderaItem("Cerezo", "Madera Semidura", "Tono rojizo único y pulido suave")
-        )
+    fun navigateBack() {
+        viewModelScope.launch {
+            _navigationEvents.emit(NavigationEvent.PopBackStack)
+        }
+    }
+
+    fun navigateUp() {
+        viewModelScope.launch {
+            _navigationEvents.emit(NavigationEvent.NavigateUp)
+        }
     }
 }
