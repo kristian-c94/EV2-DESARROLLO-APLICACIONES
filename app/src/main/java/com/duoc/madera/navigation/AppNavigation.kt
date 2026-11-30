@@ -16,10 +16,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.duoc.madera.ui.screens.CatalogoScreen
-import com.duoc.madera.ui.screens.LoginScreen
-import com.duoc.madera.ui.screens.PostScreen
-import com.duoc.madera.ui.screens.RegistroScreen
+import com.duoc.madera.data.model.Madera
+import com.duoc.madera.ui.screens.*
+import com.duoc.madera.viewmodels.MaderasViewModel
 import com.duoc.madera.viewmodels.MainViewModel
 import com.duoc.madera.viewmodels.SesionViewModel
 import kotlinx.coroutines.flow.collectLatest
@@ -31,6 +30,7 @@ fun AppNavigation(modifier: Modifier = Modifier) {
     // ViewModels instanciados una sola vez y compartidos por todas las pantallas (Guía 11)
     val mainViewModel: MainViewModel = viewModel()
     val sesionViewModel: SesionViewModel = viewModel()
+    val maderasViewModel: MaderasViewModel = viewModel()
 
     val destinoInicial by sesionViewModel.destinoInicial.collectAsState()
 
@@ -81,10 +81,34 @@ fun AppNavigation(modifier: Modifier = Modifier) {
             RegistroScreen(mainViewModel = mainViewModel, sesionViewModel = sesionViewModel)
         }
         composable(route = Screen.Catalogo.route) {
-            CatalogoScreen(mainViewModel = mainViewModel, sesionViewModel = sesionViewModel)
+            CatalogoScreen(mainViewModel = mainViewModel, sesionViewModel = sesionViewModel, viewModel = maderasViewModel)
         }
         composable(route = Screen.Posts.route) {
             PostScreen(onBack = mainViewModel::navigateBack)
+        }
+        composable(route = Screen.Calculadora.route) {
+            CalculadoraScreen(onBack = mainViewModel::navigateBack)
+        }
+        composable(route = Screen.Cotizacion.route) {
+            val cotizacion by maderasViewModel.cotizacion.collectAsState()
+            CotizacionScreen(
+                itemsCotizacion = cotizacion,
+                onEliminarItem = maderasViewModel::eliminarDeCotizacion,
+                onBack = mainViewModel::navigateBack
+            )
+        }
+        composable(route = Screen.Proveedores.route) {
+            ProveedoresScreen(onBack = mainViewModel::navigateBack)
+        }
+        composable(route = Screen.DetalleMadera.route) { backStackEntry ->
+            val maderaId = backStackEntry.arguments?.getString("maderaId")?.toLongOrNull() ?: 0L
+            val maderas by maderasViewModel.maderas.collectAsState()
+            val madera = maderas.find { it.id == maderaId } ?: maderas.firstOrNull() ?: Madera(maderaId, "Madera", "Tipo", "Descripción")
+            MaderaDetailScreen(
+                madera = madera,
+                onBack = mainViewModel::navigateBack,
+                onAgregarCotizacion = { maderasViewModel.agregarACotizacion(it) }
+            )
         }
     }
 }

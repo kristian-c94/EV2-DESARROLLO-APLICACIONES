@@ -21,10 +21,11 @@ public class DataLoader implements CommandLineRunner {
     public void run(String... args) {
         if (repository.count() == 0) {
             repository.saveAll(List.of(
-                    new Madera("Nogal Americano", "Madera Dura", "Excelente durabilidad y acabado elegante"),
-                    new Madera("Pino Silvestre", "Madera Blanda", "Fácil trabajo, ideal para carpintería general"),
-                    new Madera("Roble Blanco", "Madera Dura", "Resistente a la humedad y de gran densidad"),
-                    new Madera("Cerezo", "Madera Semidura", "Tono rojizo único y pulido suave")
+                    new Madera("Pino Insigne Tratado", "Madera Blanda / Estructural", "Alta resistencia a la humedad por autoclave. Ideal para fundaciones, tabiquería y estructuras en terrenos húmedos o lluviosos."),
+                    new Madera("Roble Pellín", "Madera Dura", "Alta densidad y durabilidad natural inigualable. Recomendado para cimientos expuestos, pilotes y estructuras pesadas sobre terrenos arcillosos."),
+                    new Madera("Eucalyptus Nitens", "Madera Semidura", "Gran resistencia mecánica y tracción. Muy utilizado en pisos, revestimientos y vigas maestras para construcciones en zonas de viento."),
+                    new Madera("Coigüe Nativo", "Madera Semidura", "Excelente comportamiento estructural y acabado uniforme. Adecuado para techumbres, cerchas y tabiques en zonas de clima templado."),
+                    new Madera("Raulí", "Madera Noble", "Estabilidad dimensional y gran belleza estética. Ideal para terminaciones finas, puertas, marcos y revestimientos interiores de alta gama.")
             ));
         }
     }

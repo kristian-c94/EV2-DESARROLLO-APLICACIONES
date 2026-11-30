@@ -23,6 +23,7 @@ import com.duoc.madera.navigation.Screen
 import com.duoc.madera.ui.components.AnimatedWoodButton
 import com.duoc.madera.ui.components.AnimatedWoodTextButton
 import com.duoc.madera.ui.components.MensajeBanner
+import com.duoc.madera.ui.theme.TitleFont
 import com.duoc.madera.viewmodels.LoginViewModel
 import com.duoc.madera.viewmodels.MainViewModel
 import com.duoc.madera.viewmodels.SesionViewModel
@@ -54,9 +55,9 @@ fun LoginScreen(
     ) {
         Text(
             text = "Enciclopedia de Maderas",
-            fontSize = 26.sp,
+            fontSize = 28.sp,
             color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.headlineMedium
+            style = MaterialTheme.typography.headlineMedium.copy(fontFamily = TitleFont)
         )
 
         Spacer(modifier = Modifier.height(24.dp))
