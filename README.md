@@ -250,4 +250,8 @@ cerraba al iniciar (`IllegalAccessError`).
   `feature/integracion-estilo`) integradas a `main` mediante Pull Requests.
 - Planificación de tareas en Trello (Por hacer / En curso / Finalizado).
 
-**Integrantes (usuarios de GitHub):** kristian-c94 / Christian, lobosz / Diego Lobos Ortiz, camicoptero, SJ- Alumno.
+### Integrantes
+
+- Camilo Antonio Castro Hormazábal
+- Christian Pastrán Ferrer
+- Diego Alonso Lobos Ortiz
