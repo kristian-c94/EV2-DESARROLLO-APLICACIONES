@@ -20,6 +20,9 @@ open class PostViewModel : ViewModel() {
     // Flujo público de solo lectura que observa la UI
     open val postList: StateFlow<List<Post>> = _postList
 
+    private val _isLoading = MutableStateFlow(false)
+    open val isLoading: StateFlow<Boolean> = _isLoading
+
     // Se llama automáticamente al crear el ViewModel
     init {
         fetchPosts()
@@ -28,10 +31,13 @@ open class PostViewModel : ViewModel() {
     // Función que obtiene los datos en segundo plano
     open fun fetchPosts() {
         viewModelScope.launch {
+            _isLoading.value = true
             try {
                 _postList.value = repository.getPosts()
             } catch (e: Exception) {
                 println("Error al obtener datos: ${e.localizedMessage}")
+            } finally {
+                _isLoading.value = false
             }
         }
     }

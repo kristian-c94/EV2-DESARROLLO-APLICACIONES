@@ -2,6 +2,7 @@ package com.duoc.madera.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.duoc.madera.navigation.CustomScreen
 import com.duoc.madera.navigation.NavigationEvent
 import com.duoc.madera.navigation.Screen
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -29,6 +30,16 @@ class MainViewModel : ViewModel() {
                     popupToRoute = popUpTo,
                     inclusive = inclusive,
                     singleTop = singleTop
+                )
+            )
+        }
+    }
+
+    fun navigateToRoute(route: String) {
+        viewModelScope.launch {
+            _navigationEvents.emit(
+                NavigationEvent.NavigateTo(
+                    route = CustomScreen(route)
                 )
             )
         }
