@@ -22,6 +22,24 @@ open class MaderasViewModel(
     private val _maderas = MutableStateFlow<List<Madera>>(emptyList())
     val maderas: StateFlow<List<Madera>> = _maderas.asStateFlow()
 
+    // Lista de cotización / favoritos
+    private val _cotizacion = MutableStateFlow<List<Madera>>(emptyList())
+    val cotizacion: StateFlow<List<Madera>> = _cotizacion.asStateFlow()
+
+    fun agregarACotizacion(madera: Madera) {
+        if (!_cotizacion.value.contains(madera)) {
+            _cotizacion.update { it + madera }
+        }
+    }
+
+    fun eliminarDeCotizacion(madera: Madera) {
+        _cotizacion.update { it - madera }
+    }
+
+    // Estado de carga para mejorar la experiencia de usuario (UX)
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
     // Formulario de agregar/editar: null = formulario cerrado
     private val _formulario = MutableStateFlow<MaderaFormUiState?>(null)
     val formulario: StateFlow<MaderaFormUiState?> = _formulario.asStateFlow()
@@ -33,10 +51,13 @@ open class MaderasViewModel(
     // GET /api/maderas
     fun cargarMaderas() {
         viewModelScope.launch {
+            _isLoading.value = true
             try {
                 _maderas.value = repository.listar()
             } catch (e: Exception) {
                 println("Error al obtener maderas: ${e.localizedMessage}")
+            } finally {
+                _isLoading.value = false
             }
         }
     }
@@ -87,6 +108,14 @@ open class MaderasViewModel(
         return errores.nombre == null && errores.tipo == null && errores.descripcion == null
     }
 
+    // Manejo de errores para retroalimentación en la UI
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
+    fun limpiarError() {
+        _errorMessage.value = null
+    }
+
     // POST si es nueva, PUT si tiene id
     fun guardar() {
         if (!validarFormulario()) return
@@ -98,6 +127,7 @@ open class MaderasViewModel(
             descripcion = form.descripcion.trim()
         )
         viewModelScope.launch {
+            _isLoading.value = true
             try {
                 if (form.id == null) {
                     repository.crear(madera)
@@ -107,7 +137,9 @@ open class MaderasViewModel(
                 _formulario.value = null
                 _maderas.value = repository.listar()
             } catch (e: Exception) {
-                println("Error al guardar madera: ${e.localizedMessage}")
+                _errorMessage.value = "No se pudo guardar. Verifica que el backend (maderas-api) esté encendido (${e.localizedMessage})"
+            } finally {
+                _isLoading.value = false
             }
         }
     }

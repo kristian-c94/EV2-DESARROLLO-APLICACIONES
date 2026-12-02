@@ -16,9 +16,16 @@ private val LightColorScheme = lightColorScheme(
     onSecondaryContainer = WoodOnContainer,
     background = WoodBackground,
     surface = WoodSurface,
+    surfaceVariant = WoodSurfaceVariant,
     onBackground = TextPrimary,
     onSurface = TextPrimary,
-    outline = WoodCardBorder
+    outline = WoodCardBorder,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF8F3EB),
+    surfaceContainer = Color(0xFFF3EDE3),
+    surfaceContainerHigh = Color(0xFFEFE8DD),
+    surfaceContainerHighest = Color(0xFFEADFD4),
+    outlineVariant = Color(0xFFE6DCCF),
 )
 
 @Composable

@@ -23,9 +23,10 @@ android {
 
     buildTypes {
         release {
+            // Sin optimización R8: con ella activada el APK release se cerraba al abrir
+            // (IllegalAccessError en kotlin.sequences)
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                enable = false
             }
         }
     }

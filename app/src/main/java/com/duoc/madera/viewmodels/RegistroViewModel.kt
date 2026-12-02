@@ -4,17 +4,21 @@ import android.graphics.Bitmap
 import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.duoc.madera.data.model.Usuario
 import com.duoc.madera.models.Registro
 import com.duoc.madera.models.RegistroErrores
 import com.duoc.madera.models.RegistroUiState
 import com.duoc.madera.repository.UserRepository
+import com.duoc.madera.repository.UsuarioApiRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class RegistroViewModel : ViewModel() {
+class RegistroViewModel(
+    private val usuarioApi: UsuarioApiRepository = UsuarioApiRepository()
+) : ViewModel() {
 
     // Estado interno mutable
     private val _estado = MutableStateFlow(RegistroUiState())
@@ -130,16 +134,31 @@ class RegistroViewModel : ViewModel() {
         )
 
         viewModelScope.launch {
-            val agregado = UserRepository.agregarUsuario(nuevoRegistro, estadoActual.foto)
-            if (!agregado) {
-                _estado.update {
-                    it.copy(
-                        errores = it.errores.copy(user = "El usuario ya existe"),
-                        errorGeneral = "No se pudo completar el registro"
+            try {
+                // 1. Se registra en el microservicio usuarios-api (POST /api/usuarios)
+                val registrado = usuarioApi.registrar(
+                    Usuario(
+                        nombre = nuevoRegistro.nombre,
+                        apellido = nuevoRegistro.apellido,
+                        correo = nuevoRegistro.correo,
+                        user = nuevoRegistro.user,
+                        contrasenia = nuevoRegistro.contrasenia
                     )
+                )
+                if (!registrado) {
+                    _estado.update {
+                        it.copy(
+                            errores = it.errores.copy(user = "El usuario ya existe"),
+                            errorGeneral = "No se pudo completar el registro"
+                        )
+                    }
+                    return@launch
                 }
-            } else {
+                // 2. Se guarda también en el teléfono (DataStore + foto), para la sesión y la foto de perfil
+                UserRepository.agregarUsuario(nuevoRegistro, estadoActual.foto)
                 onSuccess(nuevoRegistro)
+            } catch (e: Exception) {
+                _estado.update { it.copy(errorGeneral = "No se pudo conectar con el servidor de usuarios") }
             }
         }
     }

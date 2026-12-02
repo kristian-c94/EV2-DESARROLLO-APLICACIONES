@@ -1,16 +1,20 @@
 package com.duoc.madera.viewmodels
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.duoc.madera.models.Login
 import com.duoc.madera.models.LoginErrores
 import com.duoc.madera.models.LoginUiState
-import com.duoc.madera.repository.UserRepository
+import com.duoc.madera.repository.UsuarioApiRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
-class LoginViewModel : ViewModel() {
+class LoginViewModel(
+    private val usuarioApi: UsuarioApiRepository = UsuarioApiRepository()
+) : ViewModel() {
 
     // Estado interno mutable
     private val _estado = MutableStateFlow(LoginUiState())
@@ -54,28 +58,23 @@ class LoginViewModel : ViewModel() {
             return
         }
 
-        if (UserRepository.estaVacio()) {
-            _estado.update { it.copy(errorGeneral = "No hay usuarios registrados. Por favor regístrate primero.") }
-            return
-        }
-
-        val usuarioEncontrado = UserRepository.buscarUsuario(user)
-        when {
-            usuarioEncontrado == null -> _estado.update {
-                it.copy(
-                    errores = LoginErrores(user = "El usuario no existe"),
-                    errorGeneral = "El usuario no está registrado. Regístrate para ingresar."
-                )
-            }
-            usuarioEncontrado.contrasenia != password -> _estado.update {
-                it.copy(
-                    errores = LoginErrores(password = "Contraseña incorrecta"),
-                    errorGeneral = "La contraseña ingresada es incorrecta"
-                )
-            }
-            else -> {
-                _estado.update { it.copy(errores = LoginErrores(), errorGeneral = null) }
-                onSuccess(Login(user = usuarioEncontrado.user, password = password))
+        // El usuario y la contraseña se verifican en el microservicio usuarios-api
+        // (POST /api/usuarios/login): 200 = correcto, 401 = incorrecto
+        viewModelScope.launch {
+            try {
+                if (usuarioApi.login(user, password)) {
+                    _estado.update { it.copy(errores = LoginErrores(), errorGeneral = null) }
+                    onSuccess(Login(user = user, password = password))
+                } else {
+                    _estado.update {
+                        it.copy(
+                            errores = LoginErrores(password = "Usuario o contraseña incorrectos"),
+                            errorGeneral = "Usuario o contraseña incorrectos"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _estado.update { it.copy(errorGeneral = "No se pudo conectar con el servidor de usuarios") }
             }
         }
     }
